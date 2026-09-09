@@ -10,8 +10,8 @@ namespace MDI_NotePad
     public partial class MDI_Parents : Form
     {
         private PrintDocument printDocument = new PrintDocument();
-        Thread th = null;
-        bool th_go = false;
+        Thread th = null; //날짜 및 시간 갱신 스레드변수
+        bool th_go = false; //스레드를 돌릴지 멈출지 제어하는 변수
 
         public MDI_Parents()
         {
@@ -21,22 +21,25 @@ namespace MDI_NotePad
 
         private void MDI_Parents_Load(object sender, EventArgs e)
         {
-            th = new Thread(new ThreadStart(Th_Work));
-            th.IsBackground = true;
-            th.Start();
+            
+            th = new Thread(new ThreadStart(Th_Work));//스레드생성(Th_Work 함수 실행)
+            th.IsBackground = true;//프로그램이 종료되면 스레드도 종료해주는 역할(보조작업으로 설정)
+            th.Start();//스레드의 작업시작
         }
 
         private void Th_Work()
         {
-            while (!th_go)
+            while (!th_go) //무한반복
             {
-                this.BeginInvoke(new Action(() =>
+                this.BeginInvoke(new Action(() => 
+                //th스레드가 UI를 직접 변경하지않고 UI는 폼 자체 스레드가 수정하도록 하는 것
                 {
-                    Date_Status.Text = DateTime.Now.ToShortDateString();
-                    Time_Status.Text = DateTime.Now.ToLongTimeString();
+                    Date_Status.Text = DateTime.Now.ToShortDateString();//현재날짜
+                    Time_Status.Text = DateTime.Now.ToLongTimeString();//현재시간
                 }));
 
                 Thread.Sleep(1000);
+                //1초에 한번씩 스레드 갱신
             }
         }
 
@@ -59,19 +62,11 @@ namespace MDI_NotePad
             if (openFile.ShowDialog() == DialogResult.OK)
             {
                 MDI_Child child = new MDI_Child();
-
                 child.MdiParent = this;
-
                 child.FilePath = openFile.FileName;
-
-                child.MDI_Child_Text_Box.Text =
-                    File.ReadAllText(openFile.FileName);
-
-                child.Text =
-                    Path.GetFileName(openFile.FileName);
-
+                child.MDI_Child_Text_Box.Text = File.ReadAllText(openFile.FileName);
+                child.Text = Path.GetFileName(openFile.FileName);
                 child.Show();
-
                 Interaction_Status.Text = "파일 열기";
             }
         }
@@ -98,141 +93,126 @@ namespace MDI_NotePad
 
         private void Save_File_Click(object sender, EventArgs e)
         {
-            MDI_Child child = this.ActiveMdiChild as MDI_Child;
-
-            if (child == null)
-                return;
-
-            if (child.FilePath == "")
+            if (this.ActiveMdiChild != null)
             {
-                SaveFileDialog saveFile = new SaveFileDialog();
+                MDI_Child child = (MDI_Child)this.ActiveMdiChild;
 
-                saveFile.Filter =
-                    "텍스트 파일 (*.txt)|*.txt|모든 파일 (*.*)|*.*";
-
-                saveFile.Title = "파일 저장";
-                saveFile.DefaultExt = "txt";
-
-                if (saveFile.ShowDialog() == DialogResult.OK)
+                if (child.FilePath == "")
                 {
-                    child.FilePath = saveFile.FileName;
+                    SaveFileDialog saveFile = new SaveFileDialog();
 
+                    saveFile.Filter = "텍스트 파일 (*.txt)|*.txt|모든 파일 (*.*)|*.*";
+                    saveFile.Title = "파일 저장";
+                    saveFile.DefaultExt = "txt";
+
+                    if (saveFile.ShowDialog() == DialogResult.OK)
+                    {
+                        child.FilePath = saveFile.FileName;
+
+                        File.WriteAllText(
+                            child.FilePath,
+                            child.MDI_Child_Text_Box.Text
+                        );
+
+                        child.Text = Path.GetFileName(child.FilePath);
+
+                        Interaction_Status.Text = "파일 저장";
+                    }
+                }
+                else
+                {
                     File.WriteAllText(
                         child.FilePath,
                         child.MDI_Child_Text_Box.Text
                     );
 
-                    child.Text =
-                        Path.GetFileName(child.FilePath);
-
                     Interaction_Status.Text = "파일 저장";
                 }
-            }
-            else
-            {
-                File.WriteAllText(
-                    child.FilePath,
-                    child.MDI_Child_Text_Box.Text
-                );
-
-                Interaction_Status.Text = "파일 저장";
             }
         }
 
         private void Save_As_File_Click(object sender, EventArgs e)
         {
-            MDI_Child child = this.ActiveMdiChild as MDI_Child;
-
-            if (child == null)
-                return;
-
-            SaveFileDialog saveFile = new SaveFileDialog();
-
-            saveFile.Filter = "텍스트 파일 (*.txt)|*.txt|모든 파일 (*.*)|*.*";
-            saveFile.Title = "다른 이름으로 저장";
-            saveFile.DefaultExt = "txt";
-
-            if (saveFile.ShowDialog() == DialogResult.OK)
+            if (this.ActiveMdiChild != null)
             {
-                File.WriteAllText(
-                    saveFile.FileName,
-                    child.MDI_Child_Text_Box.Text
-                );
+                MDI_Child child = (MDI_Child)this.ActiveMdiChild;
 
-                child.FilePath = saveFile.FileName;
+                SaveFileDialog saveFile = new SaveFileDialog();
 
-                child.Text = Path.GetFileName(saveFile.FileName);
+                saveFile.Filter = "텍스트 파일 (*.txt)|*.txt|모든 파일 (*.*)|*.*";
+                saveFile.Title = "다른 이름으로 저장";
+                saveFile.DefaultExt = "txt";
+
+                if (saveFile.ShowDialog() == DialogResult.OK)
+                {
+                    File.WriteAllText(
+                        saveFile.FileName,
+                        child.MDI_Child_Text_Box.Text
+                    );
+
+                    child.FilePath = saveFile.FileName;
+                    child.Text = Path.GetFileName(saveFile.FileName);
+
+                    Interaction_Status.Text = "다른 이름으로 저장";
+                }
             }
-
-            Interaction_Status.Text = "다른 이름으로 저장";
         }
 
         private void Page_Setting_Click(object sender, EventArgs e)
         {
             PageSetupDialog pageSetup = new PageSetupDialog();
-
             pageSetup.Document = printDocument;
-
             pageSetup.ShowDialog();
-
             Interaction_Status.Text = "페이지 설정";
         }
 
         private void Print_Click(object sender, EventArgs e)
         {
-            MDI_Child child = this.ActiveMdiChild as MDI_Child;
-
-            if (child == null)
-                return;
-
-            PrintDialog printDialog = new PrintDialog();
-
-            printDialog.Document = printDocument;
-
-            if (printDialog.ShowDialog() == DialogResult.OK)
+            if (this.ActiveMdiChild != null)
             {
-                printDocument.Print();
+                PrintDialog printDialog = new PrintDialog();
+                printDialog.Document = printDocument;
+                if (printDialog.ShowDialog() == DialogResult.OK)
+                {
+                    printDocument.Print();
+                }
+                Interaction_Status.Text = "인쇄";
             }
-
-            Interaction_Status.Text = "인쇄";
         }
 
         private void PrintDocument_PrintPage(object sender, PrintPageEventArgs e)
         {
-            MDI_Child child = this.ActiveMdiChild as MDI_Child;
+            if (this.ActiveMdiChild != null)
+            {
+                MDI_Child child = (MDI_Child)this.ActiveMdiChild;
 
-            if (child == null)
-                return;
-
-            e.Graphics.DrawString(
-                child.MDI_Child_Text_Box.Text,
-                child.MDI_Child_Text_Box.Font,
-                Brushes.Black,
-                e.MarginBounds
-            );
+                e.Graphics.DrawString(
+                    child.MDI_Child_Text_Box.Text,
+                    child.MDI_Child_Text_Box.Font,
+                    Brushes.Black,
+                    e.MarginBounds
+                );
+            }
         }
 
         private void Preview_Click(object sender, EventArgs e)
         {
-            MDI_Child child = this.ActiveMdiChild as MDI_Child;
+            if (this.ActiveMdiChild != null)
+            {
+                PrintPreviewDialog previewDialog = new PrintPreviewDialog();
 
-            if (child == null)
-                return;
+                previewDialog.Document = printDocument;
+                previewDialog.Width = 1000;
+                previewDialog.Height = 700;
 
-            PrintPreviewDialog previewDialog = new PrintPreviewDialog();
+                previewDialog.ShowDialog();
 
-            previewDialog.Document = printDocument;
-            previewDialog.Width = 1000;
-            previewDialog.Height = 700;
-
-            previewDialog.ShowDialog();
-
-            Interaction_Status.Text = "인쇄 미리보기";
+                Interaction_Status.Text = "인쇄 미리보기";
+            }
         }
 
         private void Exit_Click(object sender, EventArgs e)
         {
-            th_go = true;
             this.Close();
         }
 
@@ -340,7 +320,7 @@ namespace MDI_NotePad
             MessageBox.Show(
                 "MDI 메모장\n\n" +
                 "간단한 텍스트 파일을 작성하고 편집할 수 있는 프로그램입니다.",
-                "도움말",
+                "2516110148 송민창",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information
             );
