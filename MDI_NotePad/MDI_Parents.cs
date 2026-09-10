@@ -4,43 +4,32 @@ using System.Drawing.Printing;
 using System.IO;
 using System.Windows.Forms;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace MDI_NotePad
 {
     public partial class MDI_Parents : Form
     {
         private PrintDocument printDocument = new PrintDocument();
-        Thread th = null; //날짜 및 시간 갱신 스레드변수
-        bool th_go = false; //스레드를 돌릴지 멈출지 제어하는 변수
+        bool th_go = false;
 
         public MDI_Parents()
         {
             InitializeComponent();
             printDocument.PrintPage += PrintDocument_PrintPage;
         }
-
+        private async void Thread_Time()
+        {
+            while(!th_go)
+            {
+                Date_Status.Text = DateTime.Now.ToShortDateString();
+                Time_Status.Text = DateTime.Now.ToLongTimeString();
+                await Task.Delay(1000);
+            }
+        }
         private void MDI_Parents_Load(object sender, EventArgs e)
         {
-            
-            th = new Thread(new ThreadStart(Th_Work));//스레드생성(Th_Work 함수 실행)
-            th.IsBackground = true;//프로그램이 종료되면 스레드도 종료해주는 역할(보조작업으로 설정)
-            th.Start();//스레드의 작업시작
-        }
-
-        private void Th_Work()
-        {
-            while (!th_go) //무한반복
-            {
-                this.BeginInvoke(new Action(() => 
-                //th스레드가 UI를 직접 변경하지않고 UI는 폼 자체 스레드가 수정하도록 하는 것
-                {
-                    Date_Status.Text = DateTime.Now.ToShortDateString();//현재날짜
-                    Time_Status.Text = DateTime.Now.ToLongTimeString();//현재시간
-                }));
-
-                Thread.Sleep(1000);
-                //1초에 한번씩 스레드 갱신
-            }
+            Thread_Time();
         }
 
         private void New_File_Click(object sender, EventArgs e)
