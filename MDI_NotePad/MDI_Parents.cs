@@ -18,7 +18,7 @@ namespace MDI_NotePad
             InitializeComponent();
             printDocument.PrintPage += PrintDocument_PrintPage;
         }
-        private async void Thread_Time()
+        private async Task Thread_Time()
         {
             while(!th_go)
             {
