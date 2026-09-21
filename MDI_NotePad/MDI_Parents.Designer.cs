@@ -84,6 +84,7 @@
             this.Time_Status = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolStripStatusLabel3 = new System.Windows.Forms.ToolStripStatusLabel();
             this.Interaction_Status = new System.Windows.Forms.ToolStripStatusLabel();
+            this.printDocument1 = new System.Drawing.Printing.PrintDocument();
             this.toolStrip1.SuspendLayout();
             this.menuStrip1.SuspendLayout();
             this.statusStrip1.SuspendLayout();
@@ -593,6 +594,7 @@
         private System.Windows.Forms.ToolStripStatusLabel Time_Status;
         private System.Windows.Forms.ToolStripStatusLabel toolStripStatusLabel3;
         private System.Windows.Forms.ToolStripStatusLabel Interaction_Status;
+        private System.Drawing.Printing.PrintDocument printDocument1;
     }
 }
 
